@@ -13,7 +13,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1;touch-action:none;cur
 h2{font-size:1.2rem;margin:0 0 8px}label,button,select{font:inherit}select,button{background:#1b2b44;border:1px solid #536988;color:var(--text);border-radius:8px;padding:8px 11px}select{width:100%;margin:5px 0 8px}button{cursor:pointer}:focus-visible{outline:2px solid var(--day);outline-offset:3px}
 .metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.metric{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:.92rem;color:var(--muted)}.metric strong{display:block;font-size:clamp(1rem,2.1vw,1.35rem);font-variant-numeric:tabular-nums;color:var(--text)}
 .timebar{height:13px;border-radius:20px;position:relative;margin:12px 0 4px}.indicator{position:absolute;background:white;width:2px;height:21px;top:-4px;box-shadow:0 0 4px #000;pointer-events:none}.ticks{display:flex;justify-content:space-between;font-size:.83rem;color:var(--muted)}input[type=range]{width:100%;margin:5px 0;accent-color:var(--day)}.row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.small{font-size:.875rem}.reading{font-variant-numeric:tabular-nums;color:var(--text)}details{margin-top:16px}summary{cursor:pointer;font-weight:650}details p:first-of-type{margin-top:12px}details p:last-of-type{margin-bottom:0}a{color:#b4c9ff}code{white-space:normal;color:var(--text)}
-.projection-section{margin-top:32px}.projection-section>p{margin-bottom:14px}#ae-map{cursor:default;touch-action:auto}.legend .subsolar::before{width:7px;height:7px;border-radius:50%;margin-bottom:2px}.subsolar{color:var(--day)}
+.ray-toggle{display:flex;align-items:center;gap:8px;width:fit-content;margin:6px 0 10px}.ray-toggle input{width:1rem;height:1rem;margin:0;accent-color:var(--day)}.projection-section{margin-top:32px}.projection-section>p{margin-bottom:14px}#ae-map{cursor:default;touch-action:auto}.legend .subsolar::before{width:7px;height:7px;border-radius:50%;margin-bottom:2px}.subsolar{color:var(--day)}
 .observer-settings{margin:0 0 20px}.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}.coordinate{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px}.coordinate input[type=number]{width:8.25rem;background:#1b2b44;border:1px solid #536988;color:var(--text);border-radius:8px;padding:6px 8px;font:inherit}.coordinate-ruler{grid-column:1/-1}.ruler-labels{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}.coordinate-ruler input{background:transparent}.ruler-marks{height:5px;margin:0 7px 3px;background:repeating-linear-gradient(to right,#8499b4 0 1px,transparent 1px var(--spacing));border-right:1px solid #8499b4}.date-control{grid-column:1/-1}.date-ticks{position:relative;height:9px;margin:0 8px}.date-ticks i{position:absolute;height:8px;width:2px;background:var(--day);transform:translateX(-1px)}.season-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}.season-buttons button{font-size:.875rem;line-height:1.3;padding:6px 3px}.season-buttons button[aria-pressed=true]{border-color:var(--day);color:var(--day)}.season-buttons small{display:block;color:var(--muted)}button:disabled{opacity:.55;cursor:default}
 @media(max-width:540px){.settings-grid{grid-template-columns:1fr}.season-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:780px){main{margin-top:24px}.layout{grid-template-columns:1fr}.controls{padding:15px}.metric strong{font-size:1.2rem}}
@@ -85,6 +85,8 @@ h2{font-size:1.2rem;margin:0 0 8px}label,button,select{font:inherit}select,butto
 <div class="ticks" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
 <input id="hour" type="range" min="0" max="24" step="any" value="8.5">
 <div class="row"><button id="play" type="button" aria-pressed="false">Play rotation</button><button id="rise" type="button">Sunrise</button><button id="set" type="button">Sunset</button><button id="dawn" type="button">Civil dawn</button><button id="dusk" type="button">Civil dusk</button><button id="pole" type="button">North-pole view</button><button id="reset" type="button">Reset view</button></div>
+<label class="ray-toggle"><input id="show-rays" type="checkbox" checked> Show parallel Sun rays</label>
+<p id="ray-view-note" class="small" hidden>Rotate the globe to see the rays from the side.</p>
 <p id="times" class="small"></p>
 <p id="angles" class="small"></p>
 <p id="altitude" class="reading"></p>
@@ -316,27 +318,54 @@ function axis(height) {
   ctx.fillStyle="#e1edff";ctx.font="600 15px system-ui";ctx.textAlign="center";
   ctx.fillText("N",n[0],Math.max(16,n[1]-7));ctx.fillText("S",s[0],Math.min(height-8,s[1]+18));
 }
-function drawSun(width,height) {
-  const horizontal=dot(sun,right), vertical=-dot(sun,up);
+function sunDirection() {
+  const horizontal=dot(sun,right),vertical=-dot(sun,up);
   const length=Math.hypot(horizontal,vertical);
-  if(length < 0.13) return;
-  const x=horizontal/length, y=vertical/length, margin=18;
-  const t=Math.min(radius*1.52,x>0?(width-cx-margin)/x:x<0?(margin-cx)/x:Infinity,
-    y>0?(height-cy-margin)/y:y<0?(margin-cy)/y:Infinity);
-  if(t < radius+12) return;
+  return {x:horizontal/length,y:vertical/length,length,front:dot(sun,camera)>=0};
+}
+
+function canvasEdge(x,y,dx,dy,width,height,margin) {
+  const horizontal=dx>0?(width-x-margin)/dx:dx<0?(margin-x)/dx:Infinity;
+  const vertical=dy>0?(height-y-margin)/dy:dy<0?(margin-y)/dy:Infinity;
+  return Math.min(horizontal,vertical);
+}
+
+function drawSun(width,height,direction) {
+  if(direction.length<.13) return;
+  const {x,y}=direction;
+  const t=Math.min(radius*1.52,canvasEdge(cx,cy,x,y,width,height,18));
+  if(t<radius+12) return;
   const sx=cx+x*t,sy=cy+y*t;
   const light=ctx.createRadialGradient(sx,sy,2,sx,sy,23);
   light.addColorStop(0,"#ffd18188");light.addColorStop(1,"#ffd18100");
   ctx.fillStyle=light;ctx.beginPath();ctx.arc(sx,sy,23,0,2*Math.PI);ctx.fill();
   ctx.fillStyle=dayColor;ctx.beginPath();ctx.arc(sx,sy,8,0,2*Math.PI);ctx.fill();
   ctx.font="600 14px system-ui";ctx.textAlign="center";ctx.fillText("Sun",sx,sy-16);
-  if(t > radius+25) {
-    const tx=cx+x*(radius+6),ty=cy+y*(radius+6);
-    ctx.beginPath();ctx.moveTo(sx-x*13,sy-y*13);ctx.lineTo(tx,ty);
-    ctx.lineTo(tx+7*x-4*y,ty+7*y+4*x);ctx.moveTo(tx,ty);
-    ctx.lineTo(tx+7*x+4*y,ty+7*y-4*x);
-    ctx.strokeStyle="#ffd181aa";ctx.lineWidth=1.5;ctx.stroke();
+}
+
+function drawSunRays(width,height,direction) {
+  const visible=$("show-rays").checked;
+  $("ray-view-note").hidden=!visible || direction.length>=.18;
+  if(!visible || direction.length<.18) return;
+  const {x,y,length,front}=direction;
+  const nx=-y,ny=x;
+  const sunIcon=Math.min(radius*1.52,canvasEdge(cx,cy,x,y,width,height,18));
+  ctx.beginPath();
+  for(const offset of [-.84,-.56,-.28,0,.28,.56,.84]) {
+    const ox=cx+nx*radius*offset,oy=cy+ny*radius*offset;
+    // Stop at the sphere on the near side and at the visible limb on the far side.
+    const tip=radius*Math.sqrt(1-offset*offset)*(front?length:1)+2;
+    let tail=Math.min(radius*1.74,canvasEdge(ox,oy,x,y,width,height,8));
+    if(offset===0 && sunIcon>=radius+12) tail=Math.min(tail,sunIcon-12);
+    if(tail-tip<8) continue;
+    const tx=ox+x*tip,ty=oy+y*tip,head=Math.min(8,(tail-tip)*.55);
+    ctx.moveTo(ox+x*tail,oy+y*tail);ctx.lineTo(tx,ty);
+    ctx.lineTo(tx+x*head+nx*head*.55,ty+y*head+ny*head*.55);
+    ctx.moveTo(tx,ty);ctx.lineTo(tx+x*head-nx*head*.55,ty+y*head-ny*head*.55);
   }
+  ctx.strokeStyle="#ffe19c";ctx.lineWidth=1.5;ctx.lineJoin="round";ctx.lineCap="round";
+  ctx.stroke();
+  ctx.lineJoin="miter";ctx.lineCap="butt";
 }
 function surfaceColors(solar,z,lat) {
   const lit=solar>=0, light=lit?Math.pow(solar,.65):0;
@@ -589,7 +618,10 @@ function render() {
   radius=Math.min(box.width*.392,box.height*.448);
   cx=box.width*.49;cy=box.height*.49;
   camera=point(pitch,yaw);right=[-Math.sin(yaw),Math.cos(yaw),0];up=cross(camera,right);
-  axis(box.height);drawSun(box.width,box.height);drawSurface(angle-longitude);
+  const direction=sunDirection();
+  axis(box.height);
+  drawSurface(angle-longitude);
+  drawSun(box.width,box.height,direction);
   for(let lat=-60;lat<=60;lat+=15) {
     curve(a=>point(lat*rad,a),0,2*Math.PI,220,lat===0?"#d0e4ff6f":"#ccddff33",1,1);
   }
@@ -598,6 +630,7 @@ function render() {
     curve(lat=>point(lat,meridian),-Math.PI/2,Math.PI/2,120,lon===0?"#d0e4ff6f":"#ccddff33",1,1);
   }
   curve(terminator,0,2*Math.PI,360,"#e3efffc4",1.3,1,[4,4]);
+  drawSunRays(box.width,box.height,direction);
   const parallel=a=>point(latitude,a), edge=state.halfArc;
   for(const side of [-1,1]) {
     const front=side===1;
@@ -641,6 +674,7 @@ $("play").addEventListener("click",()=>{
 });
 $("hour").addEventListener("input",()=>{stop();render();});
 $("mode").addEventListener("change",setMode);
+$("show-rays").addEventListener("change",render);
 $("rise").addEventListener("click",()=>{stop();$("hour").value=state.rise;render();});
 $("set").addEventListener("click",()=>{stop();$("hour").value=state.set;render();});
 for(const key of ["dawn","dusk"]) {
