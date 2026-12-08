@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Winter solstice on a globe</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1120;--card:#111b2d;--line:#30415c;--text:#f2f6ff;--muted:#bac9de;--day:#ffd181;--night:#a8b7ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+main{width:min(1120px,100% - 32px);margin:38px auto 55px}h1{font-size:clamp(2rem,4.4vw,3.8rem);letter-spacing:-.05em;line-height:1.04;margin:0 0 10px}p{margin:0 0 10px;color:var(--muted)}header{margin-bottom:22px}
+.layout{display:grid;grid-template-columns:1.32fr 1fr;gap:16px;align-items:start}.card,details{border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1.35;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}.caption,.controls,details{padding:16px 19px}.caption{border-top:1px solid var(--line)}.caption p{margin:0}.legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}.day{color:var(--day)}.night{color:var(--night)}.legend span::before{content:"";display:inline-block;width:12px;height:3px;margin:0 6px 4px 0;background:currentColor}.legend .boundary::before{background:none;border-top:2px dashed currentColor}
+h2{font-size:1.2rem;margin:0 0 8px}label,button,select{font:inherit}select,button{background:#1b2b44;border:1px solid #536988;color:var(--text);border-radius:8px;padding:8px 11px}select{width:100%;margin:5px 0 8px}button{cursor:pointer}:focus-visible{outline:2px solid var(--day);outline-offset:3px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.metric{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:.92rem;color:var(--muted)}.metric strong{display:block;font-size:clamp(1rem,2.1vw,1.35rem);font-variant-numeric:tabular-nums;color:var(--text)}
+.timebar{height:13px;border-radius:20px;position:relative;margin:12px 0 4px}.indicator{position:absolute;background:white;width:2px;height:21px;top:-4px;box-shadow:0 0 4px #000;pointer-events:none}.ticks{display:flex;justify-content:space-between;font-size:.83rem;color:var(--muted)}input[type=range]{width:100%;margin:5px 0;accent-color:var(--day)}.row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.small{font-size:.875rem}.reading{font-variant-numeric:tabular-nums;color:var(--text)}details{margin-top:16px}summary{cursor:pointer;font-weight:650}details p:first-of-type{margin-top:12px}details p:last-of-type{margin-bottom:0}a{color:#b4c9ff}code{white-space:normal;color:var(--text)}
+@media(max-width:780px){main{margin-top:24px}.layout{grid-template-columns:1fr}.controls{padding:15px}.metric strong{font-size:1.2rem}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Winter solstice on a globe</h1>
+<p>37.7809° N, 90.4218° W · December solstice · Sun directly over 23.44° S</p>
+</header>
+<div class="layout">
+<section class="card">
+<canvas id="globe" width="600" height="445" role="img" aria-label="Rotating three-dimensional sphere showing the observer's latitude, the sunlit hemisphere and the geometric terminator."></canvas>
+<div class="caption">
+<div class="legend"><span class="day">Daylight arc</span><span class="night">Night arc</span><span class="boundary">Geometric terminator</span></div>
+<p class="small">Drag to orbit. The large dot marks the observer, and the two small rings mark sunrise and sunset. Use the north-pole view to compare both arcs at once.</p>
+</div>
+</section>
+<section class="card controls">
+<h2>Daylight and night</h2>
+<label for="mode">Sunrise and sunset definition</label>
+<select id="mode">
+<option value="standard">Standard sunrise and sunset</option>
+<option value="geometric">Sun center at the geometric horizon</option>
+<option value="percent">Match a 20.44% gap over 24 hours</option>
+<option value="duration">Match a 4 h 56 min gap</option>
+</select>
+<p id="threshold" class="small"></p>
+<div class="metrics">
+<div class="metric">Daylight<strong id="day"></strong></div>
+<div class="metric">Night<strong id="night"></strong></div>
+<div class="metric">Night minus daylight<strong id="gap"></strong></div>
+<div class="metric">Gap ÷ 24 hours<strong id="percent"></strong></div>
+</div>
+<label for="hour">Local solar time <output id="clock" for="hour" class="reading"></output></label>
+<div class="timebar" id="timebar" aria-hidden="true"><i id="indicator" class="indicator"></i></div>
+<div class="ticks" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+<input id="hour" type="range" min="0" max="24" step="any" value="8.5">
+<div class="row"><button id="play" type="button" aria-pressed="false">Play rotation</button><button id="rise" type="button">Sunrise</button><button id="set" type="button">Sunset</button><button id="pole" type="button">North-pole view</button><button id="reset" type="button">Reset view</button></div>
+<p id="times" class="small"></p>
+<p id="angles" class="small"></p>
+<p id="altitude" class="reading"></p>
+</section>
+</div>
+<details>
+<summary>How the sphere gives these numbers</summary>
+<p>A gap of 4 h 56 min is 20.56% of a 24-hour day. A gap of 20.44% is 4 h 54 min 20 s to the nearest second. The target presets calculate the separate horizon thresholds for each figure. The standard preset makes an independent prediction.</p>
+<p>The sphere turns through 360° in 24 solar hours. At the December solstice, the Sun is south of the equator. The 37.7809° N latitude circle crosses the daylight boundary twice and has a shorter daylight arc. Longitude places the dot on the rotating grid and affects the clock times of the crossings. Latitude determines the arc length for this fixed solar declination.</p>
+<p>At latitude <i>φ</i>, solar declination <i>δ</i> and hour angle <i>H</i> from local solar noon, the Sun's center has altitude <i>h</i> given by <code>sin(h) = sin(φ) sin(δ) + cos(φ) cos(δ) cos(H)</code>. Solving for the crossings gives daylight <code>2 × |H| ÷ 15° per hour</code>. Night is the rest of the 24-hour rotation, including twilight.</p>
+<p>The standard threshold is −50 arcminutes, allowing for average atmospheric refraction and the Sun's apparent radius at a level sea horizon. The two target presets show the threshold each requested gap would require. The dashed geometric terminator stays at 0° in every view. The model holds solar declination fixed and excludes local terrain and weather.</p>
+<p><a href="https://aa.usno.navy.mil/faq/RST_defs">U.S. Naval Observatory sunrise definition</a> · <a href="https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF">NOAA solar equations</a></p>
+</details>
+<details><summary>Try it with a ball and a light</summary><p>Mark a latitude circle 37.7809° north of the ball’s equator and put a dot anywhere on that circle. Set the spin axis 23.44° from vertical, with the north end leaning away from a horizontal beam. Use parallel rays or a light source distant compared with the ball’s diameter. Turn the ball about its axis and record the angles where the dot enters and leaves the light. The geometric model predicts about 141° in light and 219° in shadow. To reproduce the standard sunrise calculation, mark the crossings where the ray direction lies 0.833° below the dot’s local tangent plane.</p></details>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const rad = Math.PI / 180;
+const latitude = 37.7809 * rad;
+const longitude = -90.4218 * rad;
+const declination = -23.44 * rad;
+const sun = [Math.cos(declination), 0, Math.sin(declination)];
+const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const clamp = (x,lo,hi) => Math.max(lo,Math.min(hi,x));
+function point(lat,angle) {
+  return [Math.cos(lat)*Math.cos(angle),Math.cos(lat)*Math.sin(angle),Math.sin(lat)];
+}
+function altitude(angle) {
+  return Math.asin(clamp(dot(point(latitude,angle),sun),-1,1));
+}
+function thresholdForGap(gap) {
+  return altitude(((24-gap)/4)*15*rad);
+}
+const modes = {
+  standard: -50/60*rad,
+  geometric: 0,
+  percent: thresholdForGap(24*0.2044),
+  duration: thresholdForGap(4+56/60)
+};
+let state, yaw=-77*rad, pitch=22*rad, playing=false, previousFrame, animationFrame;
+let radius, cx, cy, camera, right, up, surfaceKey;
+const canvas=$("globe"), ctx=canvas.getContext("2d");
+const shading=document.createElement("canvas"), shade=shading.getContext("2d");
+const dayColor="#ffd181", nightColor="#a8b7ff";
+
+function seconds(hours) { return Math.round(hours*3600); }
+function split(s) { return [Math.floor(s/3600),Math.floor(s/60)%60,s%60]; }
+function duration(s) {
+  const [h,m,ss]=split(s);
+  return h+"h "+String(m).padStart(2,"0")+"m "+String(ss).padStart(2,"0")+"s";
+}
+function clock(hours) {
+  return split(seconds(hours)).map(value=>String(value).padStart(2,"0")).join(":");
+}
+function signed(degrees,digits) {
+  return (degrees < 0 ? "−" : "")+Math.abs(degrees).toFixed(digits)+"°";
+}
+function setMode() {
+  const mode=$("mode").value, cutoff=modes[mode];
+  const offset=Math.sin(latitude)*Math.sin(declination);
+  const amplitude=Math.cos(latitude)*Math.cos(declination);
+  const halfArc=Math.acos(clamp((Math.sin(cutoff)-offset)/amplitude,-1,1));
+  const day=halfArc/rad/7.5;
+  state={cutoff,halfArc,rise:12-day/2,set:12+day/2};
+  $("threshold").textContent="Sun center at "+signed(cutoff/rad,4)+(mode === "percent" || mode === "duration" ? " · fitted to target" : "");
+  $("day").textContent=duration(seconds(day));
+  $("night").textContent=duration(seconds(24-day));
+  $("gap").textContent=duration(seconds(24-2*day));
+  $("percent").textContent=((24-2*day)/24*100).toFixed(2)+"%";
+  $("times").textContent="Sunrise "+clock(state.rise)+" · Sunset "+clock(state.set)+" · Solar time";
+  const daylightDegrees=2*halfArc/rad;
+  $("angles").textContent=daylightDegrees.toFixed(2)+"° in daylight · "+(360-daylightDegrees).toFixed(2)+"° in night";
+  const rise=state.rise/24*100, set=state.set/24*100;
+  $("timebar").style.background="linear-gradient(to right,#6074c8 "+rise+"%,"+dayColor+" "+rise+"% "+set+"%,#6074c8 "+set+"%)";
+  render();
+}
+function projection(p) { return [cx+radius*dot(p,right),cy-radius*dot(p,up),dot(p,camera)]; }
+function curve(at,start,end,count,color,width,side,dash=[]) {
+  ctx.beginPath();
+  let active=false;
+  for(let i=0;i<=count;i++) {
+    const [x,y,z]=projection(at(start+(end-start)*i/count));
+    if(side*z < -1e-8) { active=false; continue; }
+    if(active) ctx.lineTo(x,y); else ctx.moveTo(x,y);
+    active=true;
+  }
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);
+}
+function axis() {
+  const n=projection([0,0,1.21]),s=projection([0,0,-1.16]);
+  ctx.beginPath();ctx.moveTo(n[0],n[1]);ctx.lineTo(s[0],s[1]);
+  ctx.strokeStyle="#b6cadeaa";ctx.lineWidth=1.2;ctx.stroke();
+  ctx.fillStyle="#e1edff";ctx.font="600 15px system-ui";ctx.textAlign="center";
+  ctx.fillText("N",n[0],n[1]-7);ctx.fillText("S",s[0],s[1]+18);
+}
+function drawSun(width,height) {
+  const horizontal=dot(sun,right), vertical=-dot(sun,up);
+  const length=Math.hypot(horizontal,vertical);
+  if(length < 0.13) return;
+  const x=horizontal/length, y=vertical/length, margin=25;
+  const t=Math.min(radius*1.52,x>0?(width-cx-margin)/x:x<0?(margin-cx)/x:Infinity,
+    y>0?(height-cy-margin)/y:y<0?(margin-cy)/y:Infinity);
+  if(t < radius+19) return;
+  const sx=cx+x*t,sy=cy+y*t;
+  const light=ctx.createRadialGradient(sx,sy,2,sx,sy,23);
+  light.addColorStop(0,"#ffd18188");light.addColorStop(1,"#ffd18100");
+  ctx.fillStyle=light;ctx.beginPath();ctx.arc(sx,sy,23,0,2*Math.PI);ctx.fill();
+  ctx.fillStyle=dayColor;ctx.beginPath();ctx.arc(sx,sy,8,0,2*Math.PI);ctx.fill();
+  ctx.font="600 14px system-ui";ctx.textAlign="center";ctx.fillText("Sun",sx,sy-16);
+  if(t > radius+25) {
+    const tx=cx+x*(radius+6),ty=cy+y*(radius+6);
+    ctx.beginPath();ctx.moveTo(sx-x*13,sy-y*13);ctx.lineTo(tx,ty);
+    ctx.lineTo(tx+7*x-4*y,ty+7*y+4*x);ctx.moveTo(tx,ty);
+    ctx.lineTo(tx+7*x+4*y,ty+7*y-4*x);
+    ctx.strokeStyle="#ffd181aa";ctx.lineWidth=1.5;ctx.stroke();
+  }
+}
+function drawSurface() {
+  const key=yaw+" "+pitch+" "+radius;
+  if(surfaceKey !== key) {
+    const size=Math.min(420,Math.ceil(radius*2));
+    shading.width=shading.height=size;
+    const surface=shade.createImageData(size,size);
+    const sx=dot(sun,right),sy=dot(sun,up),sz=dot(sun,camera);
+    for(let row=0;row<size;row++) {
+      const y=1-2*(row+.5)/size;
+      for(let col=0;col<size;col++) {
+        const x=2*(col+.5)/size-1, r2=x*x+y*y;
+        if(r2>1) continue;
+        const z=Math.sqrt(1-r2), intensity=x*sx+y*sy+z*sz;
+        const sunlit=intensity>=0, light=sunlit?Math.pow(intensity,.65):0;
+        const i=(row*size+col)*4;
+        surface.data[i]=sunlit?37+34*light:12+11*z;
+        surface.data[i+1]=sunlit?93+58*light:25+15*z;
+        surface.data[i+2]=sunlit?130+49*light:52+22*z;
+        surface.data[i+3]=255;
+      }
+    }
+    shade.putImageData(surface,0,0);surfaceKey=key;
+  }
+  ctx.drawImage(shading,cx-radius,cy-radius,radius*2,radius*2);
+  ctx.strokeStyle="#8bb4ce99";ctx.lineWidth=1.1;
+  ctx.beginPath();ctx.arc(cx,cy,radius,0,2*Math.PI);ctx.stroke();
+}
+function render() {
+  const hour=Number($("hour").value), angle=(hour-12)*15*rad;
+  const solarAltitude=altitude(angle);
+  const status=Math.abs(solarAltitude-state.cutoff)<1e-7
+    ? (hour<12?"Sunrise":"Sunset") : solarAltitude>state.cutoff?"Daylight":"Night";
+  $("clock").textContent=clock(hour);
+  $("hour").setAttribute("aria-valuetext",clock(hour)+" local solar time");
+  $("indicator").style.left=(hour/24*100)+"%";
+  $("altitude").textContent=status+" · Sun center "+signed(solarAltitude/rad,2);
+  const box=canvas.getBoundingClientRect();
+  if(!box.width || !box.height) return;
+  const scale=Math.min(window.devicePixelRatio || 1,2);
+  const width=Math.round(box.width*scale),height=Math.round(box.height*scale);
+  if(canvas.width!==width || canvas.height!==height) {canvas.width=width;canvas.height=height;}
+  ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,box.width,box.height);
+  radius=Math.min(box.width*.336,box.height*.378);
+  cx=box.width*.49;cy=box.height*.49;
+  camera=point(pitch,yaw);right=[-Math.sin(yaw),Math.cos(yaw),0];up=cross(camera,right);
+  axis();drawSun(box.width,box.height);drawSurface();
+  for(let lat=-60;lat<=60;lat+=15) {
+    curve(a=>point(lat*rad,a),0,2*Math.PI,220,lat===0?"#d0e4ff6f":"#ccddff33",1,1);
+  }
+  for(let lon=-180;lon<180;lon+=15) {
+    const meridian=lon*rad+angle-longitude;
+    curve(lat=>point(lat,meridian),-Math.PI/2,Math.PI/2,120,lon===0?"#d0e4ff6f":"#ccddff33",1,1);
+  }
+  const boundary=t=>[-sun[2]*Math.sin(t),Math.cos(t),sun[0]*Math.sin(t)];
+  curve(boundary,0,2*Math.PI,360,"#e3efffc4",1.3,1,[4,4]);
+  const parallel=a=>point(latitude,a), edge=state.halfArc;
+  for(const side of [-1,1]) {
+    const front=side===1;
+    curve(parallel,edge,2*Math.PI-edge,360,front?nightColor:"#a8b7ff72",front?3.3:2,side,front?[]:[4,5]);
+    curve(parallel,-edge,edge,360,front?dayColor:"#ffd18188",front?3.3:2,side,front?[]:[4,5]);
+  }
+  for(const crossing of [-edge,edge]) {
+    const [ex,ey,depth]=projection(parallel(crossing));
+    ctx.beginPath();ctx.arc(ex,ey,3.8,0,2*Math.PI);
+    ctx.fillStyle="#141e32";ctx.fill();
+    ctx.strokeStyle=depth>=0?"#ffd181":"#ffd18180";ctx.lineWidth=1.6;ctx.stroke();
+  }
+  const [x,y,z]=projection(parallel(angle));
+  ctx.beginPath();ctx.arc(x,y,6,0,2*Math.PI);
+  ctx.fillStyle=z>=0?"#fff":"#18243c";ctx.fill();
+  ctx.strokeStyle=z>=0?"#112033":"#e6edff";
+  ctx.lineWidth=2;ctx.stroke();
+}
+function stop() {
+  playing=false;
+  cancelAnimationFrame(animationFrame);
+  $("play").textContent="Play rotation";$("play").setAttribute("aria-pressed","false");
+}
+function frame(now) {
+  if(!playing) return;
+  if(previousFrame!==undefined) $("hour").value=(Number($("hour").value)+(now-previousFrame)*24/20000)%24;
+  previousFrame=now;render();animationFrame=requestAnimationFrame(frame);
+}
+$("play").addEventListener("click",()=>{
+  if(playing) {stop();return;}
+  playing=true;previousFrame=undefined;
+  $("play").textContent="Pause rotation";$("play").setAttribute("aria-pressed","true");
+  animationFrame=requestAnimationFrame(frame);
+});
+$("hour").addEventListener("input",()=>{stop();render();});
+$("mode").addEventListener("change",setMode);
+$("rise").addEventListener("click",()=>{stop();$("hour").value=state.rise;render();});
+$("set").addEventListener("click",()=>{stop();$("hour").value=state.set;render();});
+$("pole").addEventListener("click",()=>{yaw=-90*rad;pitch=Math.PI/2;render();});
+$("reset").addEventListener("click",()=>{yaw=-77*rad;pitch=22*rad;render();});
+let drag;
+canvas.addEventListener("pointerdown",e=>{
+  if(e.button!==0) return;
+  drag={x:e.clientX,y:e.clientY,id:e.pointerId};
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener("pointermove",e=>{
+  if(!drag||drag.id!==e.pointerId) return;
+  yaw-=(e.clientX-drag.x)*.012;
+  pitch=clamp(pitch+(e.clientY-drag.y)*.012,-1.48,1.48);
+  drag.x=e.clientX;drag.y=e.clientY;render();
+});
+canvas.addEventListener("lostpointercapture",()=>{drag=undefined;});
+new ResizeObserver(render).observe(canvas);
+setMode();
+</script>
+</body>
+</html>
