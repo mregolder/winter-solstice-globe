@@ -13,6 +13,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1;touch-action:none;cur
 h2{font-size:1.2rem;margin:0 0 8px}label,button,select{font:inherit}select,button{background:#1b2b44;border:1px solid #536988;color:var(--text);border-radius:8px;padding:8px 11px}select{width:100%;margin:5px 0 8px}button{cursor:pointer}:focus-visible{outline:2px solid var(--day);outline-offset:3px}
 .metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.metric{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:.92rem;color:var(--muted)}.metric strong{display:block;font-size:clamp(1rem,2.1vw,1.35rem);font-variant-numeric:tabular-nums;color:var(--text)}
 .timebar{height:13px;border-radius:20px;position:relative;margin:12px 0 4px}.indicator{position:absolute;background:white;width:2px;height:21px;top:-4px;box-shadow:0 0 4px #000;pointer-events:none}.ticks{display:flex;justify-content:space-between;font-size:.83rem;color:var(--muted)}input[type=range]{width:100%;margin:5px 0;accent-color:var(--day)}.row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.small{font-size:.875rem}.reading{font-variant-numeric:tabular-nums;color:var(--text)}details{margin-top:16px}summary{cursor:pointer;font-weight:650}details p:first-of-type{margin-top:12px}details p:last-of-type{margin-bottom:0}a{color:#b4c9ff}code{white-space:normal;color:var(--text)}
+.projection-section{margin-top:32px}.projection-section>p{margin-bottom:14px}#ae-map{cursor:default;touch-action:auto}.legend .subsolar::before{width:7px;height:7px;border-radius:50%;margin-bottom:2px}.subsolar{color:var(--day)}
 @media(max-width:780px){main{margin-top:24px}.layout{grid-template-columns:1fr}.controls{padding:15px}.metric strong{font-size:1.2rem}}
 </style>
 </head>
@@ -63,6 +64,35 @@ h2{font-size:1.2rem;margin:0 0 8px}label,button,select{font:inherit}select,butto
 </dl>
 </section>
 </div>
+<section class="projection-section" aria-labelledby="projection-title">
+<h2 id="projection-title">Azimuthal Equidistant map</h2>
+<p>The same solstice lighting projected onto a flat map centered on the North Pole.</p>
+<div class="layout">
+<div class="card">
+<canvas id="ae-map" width="600" height="600" role="img" aria-label="North-pole-centered Azimuthal Equidistant map with daylight, twilight, night, and the observer’s latitude circle."></canvas>
+<div class="caption">
+<div class="legend"><span class="day">Daylight arc</span><span class="civil">Civil twilight</span><span class="nautical">Nautical twilight</span><span class="astronomical">Astronomical twilight</span><span class="night">Night</span><span class="boundary">Geometric terminator</span><span class="subsolar">Sun directly overhead</span></div>
+<p class="small">The white dot marks the observer. The map stays fixed while the day and twilight bands move. The outer rim represents the South Pole.</p>
+</div>
+</div>
+<div class="card controls">
+<h2>Daylight and night on the map</h2>
+<label for="ae-mode">Sunrise and sunset definition</label>
+<select id="ae-mode"></select>
+<div class="metrics">
+<div class="metric">Daylight<strong id="ae-day"></strong></div>
+<div class="metric">Night<strong id="ae-night"></strong></div>
+</div>
+<label for="ae-hour">Local solar time <output id="ae-clock" for="ae-hour" class="reading"></output></label>
+<div class="timebar" id="ae-timebar" aria-hidden="true"><i id="ae-indicator" class="indicator"></i></div>
+<div class="ticks" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+<input id="ae-hour" type="range" min="0" max="24" step="any" value="8.5">
+<div class="row"><button id="ae-play" type="button" aria-pressed="false">Play rotation</button><button id="ae-rise" type="button">Sunrise</button><button id="ae-set" type="button">Sunset</button><button id="ae-dawn" type="button">Civil dawn</button><button id="ae-dusk" type="button">Civil dusk</button></div>
+<p id="ae-altitude" class="reading"></p>
+<p class="small">Both views share the same clock and sunrise and sunset settings.</p>
+</div>
+</div>
+</section>
 <details>
 <summary>How the sphere gives these numbers</summary>
 <p>A gap of 4 h 56 min is 20.56% of a 24-hour day. A gap of 20.44% is 4 h 54 min 20 s to the nearest second. The target presets calculate the separate horizon thresholds for each figure. The standard preset makes an independent prediction.</p>
@@ -102,6 +132,9 @@ const modes = {
 let state, yaw=-77*rad, pitch=22*rad, playing=false, previousFrame, animationFrame;
 let radius, cx, cy, camera, right, up, surfaceView, surfaceSpin;
 const canvas=$("globe"), ctx=canvas.getContext("2d");
+const aeCanvas=$("ae-map"), aeCtx=aeCanvas.getContext("2d");
+const aeTexture=document.createElement("canvas"), aeTextureCtx=aeTexture.getContext("2d");
+let aeView, aeSpin;
 const shading=document.createElement("canvas"), shade=shading.getContext("2d");
 const dayColor="#ffd181", nightColor="#a8b7ff";
 const twilight = [
@@ -174,8 +207,9 @@ function setMode() {
   const day=halfArc/rad/7.5;
   state={cutoff,halfArc,rise:12-day/2,set:12+day/2};
   $("threshold").textContent="Sun center at "+signed(cutoff/rad,4)+(mode === "percent" || mode === "duration" ? " · fitted to target" : "");
-  $("day").textContent=duration(seconds(day));
-  $("night").textContent=duration(seconds(24-day));
+  $("day").textContent=$("ae-day").textContent=duration(seconds(day));
+  $("night").textContent=$("ae-night").textContent=duration(seconds(24-day));
+  $("ae-mode").value=mode;
   $("gap").textContent=duration(seconds(24-2*day));
   $("percent").textContent=((24-2*day)/24*100).toFixed(2)+"%";
   $("times").textContent="Sunrise "+clock(state.rise)+" · Sunset "+clock(state.set)+" · Solar time";
@@ -185,7 +219,7 @@ function setMode() {
   const boundaries=[0,...beforeNoon.map(band=>band.dawn),state.rise,state.set,...twilight.map(band=>band.dusk),24];
   const colors=["#38476e",...beforeNoon.map(band=>band.color),dayColor,...twilight.map(band=>band.color),"#38476e"];
   const stops=colors.map((color,i)=>color+" "+(boundaries[i]/24*100)+"% "+(boundaries[i+1]/24*100)+"%");
-  $("timebar").style.background="linear-gradient(to right,"+stops.join(",")+")";
+  $("timebar").style.background=$("ae-timebar").style.background="linear-gradient(to right,"+stops.join(",")+")";
   render();
 }
 function projection(p) { return [cx+radius*dot(p,right),cy-radius*dot(p,up),dot(p,camera)]; }
@@ -229,6 +263,24 @@ function drawSun(width,height) {
     ctx.strokeStyle="#ffd181aa";ctx.lineWidth=1.5;ctx.stroke();
   }
 }
+function surfaceColors(solar,z,lat) {
+  const lit=solar>=0, light=lit?Math.pow(solar,.65):0;
+  const ice=lat< -60*rad;
+  const water=lit?[29+34*light,72+56*light,111+60*light]:[10+9*z,22+10*z,42+16*z];
+  const land=ice
+    ? (lit?[141+83*light,167+69*light,181+63*light]:[44+14*z,60+18*z,75+20*z])
+    : (lit?[88+57*light,117+59*light,76+37*light]:[24+12*z,45+17*z,41+15*z]);
+  // Tint the globe by the Sun's altitude at each surface point.
+  if(!lit) {
+    const band=twilight.find(item=>solar>=item.sunDot);
+    if(band) for(let channel=0;channel<3;channel++) {
+      water[channel]=.54*water[channel]+.46*band.tint[channel];
+      land[channel]=.65*land[channel]+.35*band.tint[channel];
+    }
+  }
+  return [water,land];
+}
+
 function prepareSurface(size,key) {
   shading.width=shading.height=size;
   const image=shade.createImageData(size,size);
@@ -249,20 +301,7 @@ function prepareSurface(size,key) {
       const lat=Math.asin(clamp(wz,-1,1));
       longitudeColumn[pixel]=(Math.atan2(wy,wx)/(2*Math.PI)+.5)*mapWidth;
       latitudeRow[pixel]=clamp(Math.floor((.5-lat/Math.PI)*mapHeight),0,mapHeight-1)*mapWidth;
-      const lit=solar>=0, light=lit?Math.pow(solar,.65):0;
-      const ice=lat< -60*rad;
-      const water=lit?[29+34*light,72+56*light,111+60*light]:[10+9*z,22+10*z,42+16*z];
-      const land=ice
-        ? (lit?[141+83*light,167+69*light,181+63*light]:[44+14*z,60+18*z,75+20*z])
-        : (lit?[88+57*light,117+59*light,76+37*light]:[24+12*z,45+17*z,41+15*z]);
-      // Tint the globe by the Sun's altitude at each surface point.
-      if(!lit) {
-        const band=twilight.find(item=>solar>=item.sunDot);
-        if(band) for(let channel=0;channel<3;channel++) {
-          water[channel]=.54*water[channel]+.46*band.tint[channel];
-          land[channel]=.65*land[channel]+.35*band.tint[channel];
-        }
-      }
+      const [water,land]=surfaceColors(solar,z,lat);
       colorMix.set(water,pixel*6);
       colorMix.set(land,pixel*6+3);
       image.data[pixel*4+3]=255;
@@ -297,6 +336,144 @@ function drawSurface(spin) {
   ctx.strokeStyle="#8bb4ce99";ctx.lineWidth=1.1;
   ctx.beginPath();ctx.arc(cx,cy,radius,0,2*Math.PI);ctx.stroke();
 }
+function aePoint(lat,lon) {
+  const distance=(Math.PI/2-lat)/Math.PI;
+  return [distance*Math.sin(lon),distance*Math.cos(lon)];
+}
+
+const aeLightSteps=128;
+function mapPalette(ice) {
+  const lat=ice?-Math.PI/2:0;
+  // Exact twilight boundaries with separate steps for the brightness of sunlit areas.
+  const levels=[...Array.from({length:aeLightSteps},(_,i)=>i/(aeLightSteps-1)),
+    ...twilight.map(band=>band.sunDot),-1];
+  return levels.flatMap(solar=>surfaceColors(solar,.75,lat).flat());
+}
+
+const aePalettes=[mapPalette(false),mapPalette(true)];
+
+function prepareMap(size) {
+  aeTexture.width=aeTexture.height=size;
+  const image=aeTextureCtx.createImageData(size,size);
+  const geography=new Uint8Array(size*size);
+  const ice=new Uint8Array(size*size);
+  const sunX=new Float32Array(size*size);
+  const sunY=new Float32Array(size*size);
+  const sunZ=new Float32Array(size*size);
+  for(let row=0;row<size;row++) {
+    const y=2*(row+.5)/size-1;
+    for(let col=0;col<size;col++) {
+      const x=2*(col+.5)/size-1;
+      const distance=Math.hypot(x,y);
+      if(distance>1) continue;
+      const pixel=row*size+col;
+      const lat=Math.PI*(.5-distance),lon=Math.atan2(x,y);
+      const mapRow=clamp(Math.floor(distance*mapHeight),0,mapHeight-1);
+      const mapCol=Math.floor((lon/(2*Math.PI)+.5)*mapWidth)%mapWidth;
+      geography[pixel]=landMask[mapRow*mapWidth+mapCol];
+      ice[pixel]=lat<-60*rad?1:0;
+      const position=point(lat,lon);
+      sunX[pixel]=position[0]*sun[0];
+      sunY[pixel]=position[1]*sun[0];
+      sunZ[pixel]=position[2]*sun[2];
+      image.data[pixel*4+3]=255;
+    }
+  }
+  aeView={size,image,geography,ice,sunX,sunY,sunZ};
+  aeSpin=undefined;
+}
+
+function updateMapLighting(spin) {
+  if(aeSpin===spin) return;
+  const {image,geography,ice,sunX,sunY,sunZ}=aeView;
+  const cos=Math.cos(spin),sin=Math.sin(spin);
+  const [civil,nautical,astronomical]=twilight.map(band=>band.sunDot);
+  for(let pixel=0;pixel<geography.length;pixel++) {
+    const offset=pixel*4;
+    if(!image.data[offset+3]) continue;
+    const solar=sunX[pixel]*cos-sunY[pixel]*sin+sunZ[pixel];
+    const level=solar>=0?Math.min(aeLightSteps-1,Math.round(solar*(aeLightSteps-1)))
+      : aeLightSteps+(solar>=civil?0:solar>=nautical?1:solar>=astronomical?2:3);
+    const palette=aePalettes[ice[pixel]],start=level*6,land=geography[pixel]/255;
+    for(let channel=0;channel<3;channel++) {
+      const water=palette[start+channel];
+      image.data[offset+channel]=water+(palette[start+3+channel]-water)*land;
+    }
+  }
+  aeTextureCtx.putImageData(image,0,0);
+  aeSpin=spin;
+}
+
+function observerArcs(stroke) {
+  const edge=state.halfArc,nightEdge=twilight[twilight.length-1].halfArc;
+  stroke(nightEdge,2*Math.PI-nightEdge,nightColor);
+  stroke(-edge,edge,dayColor);
+  let inner=edge;
+  for(const band of twilight) {
+    stroke(inner,band.halfArc,band.color);
+    stroke(-band.halfArc,-inner,band.color);
+    inner=band.halfArc;
+  }
+}
+
+function terminator(t) {
+  return [-sun[2]*Math.sin(t),Math.cos(t),sun[0]*Math.sin(t)];
+}
+
+function drawMap(spin) {
+  const box=aeCanvas.getBoundingClientRect();
+  if(!box.width || !box.height) return;
+  const scale=Math.min(window.devicePixelRatio || 1,2);
+  const width=Math.round(box.width*scale),height=Math.round(box.height*scale);
+  if(aeCanvas.width!==width || aeCanvas.height!==height) {aeCanvas.width=width;aeCanvas.height=height;}
+  aeCtx.setTransform(scale,0,0,scale,0,0);
+  aeCtx.clearRect(0,0,box.width,box.height);
+  const centerX=box.width/2,centerY=box.height/2,r=Math.min(box.width,box.height)*.445;
+  const size=Math.min(440,Math.ceil(r*2));
+  if(aeView?.size!==size) prepareMap(size);
+  updateMapLighting(spin);
+  aeCtx.drawImage(aeTexture,centerX-r,centerY-r,2*r,2*r);
+  const project=(lat,lon)=>{
+    const [x,y]=aePoint(lat,lon);
+    return [centerX+r*x,centerY+r*y];
+  };
+  function path(at,from,to,steps,color,width,dash=[]) {
+    aeCtx.beginPath();
+    for(let i=0;i<=steps;i++) {
+      const [x,y]=at(from+(to-from)*i/steps);
+      if(i===0) aeCtx.moveTo(x,y); else aeCtx.lineTo(x,y);
+    }
+    aeCtx.strokeStyle=color;aeCtx.lineWidth=width;aeCtx.setLineDash(dash);aeCtx.stroke();aeCtx.setLineDash([]);
+  }
+  function mark(x,y,size,fill,outline) {
+    aeCtx.beginPath();aeCtx.arc(x,y,size,0,2*Math.PI);
+    aeCtx.fillStyle=fill;aeCtx.fill();
+    aeCtx.strokeStyle=outline;aeCtx.lineWidth=1.5;aeCtx.stroke();
+  }
+  for(let lat=60;lat>=-90;lat-=30) {
+    path(lon=>project(lat*rad,lon),0,2*Math.PI,180,lat===0||lat===-90?"#d0e4ff6f":"#ccddff33",1);
+  }
+  for(let lon=0;lon<360;lon+=30) {
+    path(lat=>project(lat,lon*rad),Math.PI/2,-Math.PI/2,1,lon===0?"#d0e4ff6f":"#ccddff33",1);
+  }
+  path(t=>{
+    const [x,y,z]=terminator(t);
+    return project(Math.asin(z),Math.atan2(y,x)-spin);
+  },0,2*Math.PI,240,"#e3efffc4",1.3,[4,4]);
+  const parallel=angle=>project(latitude,angle-spin);
+  observerArcs((from,to,color)=>path(parallel,from,to,160,color,3));
+  for(const crossing of [-state.halfArc,state.halfArc]) {
+    const [x,y]=parallel(crossing);
+    mark(x,y,3.8,"#141e32",dayColor);
+  }
+  const [sunX,sunY]=project(declination,-spin);
+  mark(sunX,sunY,5,dayColor,"#734e1f");
+  const [x,y]=project(latitude,longitude);
+  mark(x,y,5.5,"#fff","#112033");
+  aeCtx.fillStyle="#e1edff";aeCtx.font="600 13px system-ui";aeCtx.textAlign="center";
+  aeCtx.fillText("N",centerX,centerY+4);
+}
+
 function render() {
   const hour=Number($("hour").value), angle=(hour-12)*15*rad;
   const solarAltitude=altitude(angle);
@@ -308,10 +485,12 @@ function render() {
       : twilightEdge
         ? twilightEdge.edgeName+(hour<12?" dawn":" dusk")
         : (twilight.find(band=>solarAltitude>band.cutoff)?.name ?? "Night");
-  $("clock").textContent=clock(hour);
-  $("hour").setAttribute("aria-valuetext",clock(hour)+" local solar time");
-  $("indicator").style.left=(hour/24*100)+"%";
-  $("altitude").textContent=status+" · Sun center "+signed(solarAltitude/rad,2);
+  $("clock").textContent=$("ae-clock").textContent=clock(hour);
+  $("ae-hour").value=hour;
+  for(const id of ["hour","ae-hour"]) $(id).setAttribute("aria-valuetext",clock(hour)+" local solar time");
+  $("indicator").style.left=$("ae-indicator").style.left=(hour/24*100)+"%";
+  $("altitude").textContent=$("ae-altitude").textContent=status+" · Sun center "+signed(solarAltitude/rad,2);
+  drawMap(angle-longitude);
   const box=canvas.getBoundingClientRect();
   if(!box.width || !box.height) return;
   const scale=Math.min(window.devicePixelRatio || 1,2);
@@ -329,22 +508,13 @@ function render() {
     const meridian=lon*rad+angle-longitude;
     curve(lat=>point(lat,meridian),-Math.PI/2,Math.PI/2,120,lon===0?"#d0e4ff6f":"#ccddff33",1,1);
   }
-  const boundary=t=>[-sun[2]*Math.sin(t),Math.cos(t),sun[0]*Math.sin(t)];
-  curve(boundary,0,2*Math.PI,360,"#e3efffc4",1.3,1,[4,4]);
+  curve(terminator,0,2*Math.PI,360,"#e3efffc4",1.3,1,[4,4]);
   const parallel=a=>point(latitude,a), edge=state.halfArc;
   for(const side of [-1,1]) {
     const front=side===1;
     const width=front?3.5:2, dash=front?[]:[4,5];
     const stroke=color=>front?color:color+"88";
-    const nightEdge=twilight[twilight.length-1].halfArc;
-    curve(parallel,nightEdge,2*Math.PI-nightEdge,240,stroke(nightColor),width,side,dash);
-    curve(parallel,-edge,edge,240,stroke(dayColor),width,side,dash);
-    let inner=edge;
-    for(const band of twilight) {
-      curve(parallel,inner,band.halfArc,40,stroke(band.color),width,side,dash);
-      curve(parallel,-band.halfArc,-inner,40,stroke(band.color),width,side,dash);
-      inner=band.halfArc;
-    }
+    observerArcs((from,to,color)=>curve(parallel,from,to,240,stroke(color),width,side,dash));
   }
   for(const crossing of [-edge,edge]) {
     const [ex,ey,depth]=projection(parallel(crossing));
@@ -358,10 +528,16 @@ function render() {
   ctx.strokeStyle=z>=0?"#112033":"#e6edff";
   ctx.lineWidth=2;ctx.stroke();
 }
+function setPlayLabel() {
+  for(const id of ["play","ae-play"]) {
+    $(id).textContent=playing?"Pause rotation":"Play rotation";
+    $(id).setAttribute("aria-pressed",String(playing));
+  }
+}
 function stop() {
   playing=false;
   cancelAnimationFrame(animationFrame);
-  $("play").textContent="Play rotation";$("play").setAttribute("aria-pressed","false");
+  setPlayLabel();
 }
 function frame(now) {
   if(!playing) return;
@@ -371,7 +547,7 @@ function frame(now) {
 $("play").addEventListener("click",()=>{
   if(playing) {stop();return;}
   playing=true;previousFrame=undefined;
-  $("play").textContent="Pause rotation";$("play").setAttribute("aria-pressed","true");
+  setPlayLabel();
   animationFrame=requestAnimationFrame(frame);
 });
 $("hour").addEventListener("input",()=>{stop();render();});
@@ -396,7 +572,22 @@ canvas.addEventListener("pointermove",e=>{
   drag.x=e.clientX;drag.y=e.clientY;render();
 });
 canvas.addEventListener("lostpointercapture",()=>{drag=undefined;});
-new ResizeObserver(render).observe(canvas);
+for(const id of ["play","rise","set","dawn","dusk"]) {
+  $("ae-"+id).addEventListener("click",()=>$(id).click());
+}
+$("ae-hour").addEventListener("input",()=>{
+  stop();
+  $("hour").value=$("ae-hour").value;
+  render();
+});
+for(const option of $("mode").options) $("ae-mode").append(option.cloneNode(true));
+$("ae-mode").addEventListener("change",()=>{
+  $("mode").value=$("ae-mode").value;
+  setMode();
+});
+const resize=new ResizeObserver(render);
+resize.observe(canvas);
+resize.observe(aeCanvas);
 setMode();
 </script>
 </body>
