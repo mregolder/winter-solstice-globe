@@ -509,7 +509,7 @@ function globeRenderer(canvas,ecliptic=false) {
 }
 
 const drawGlobe=globeRenderer(canvas);
-const drawEcliptic=globeRenderer(eclipticCanvas);
+const drawEcliptic=globeRenderer(eclipticCanvas,true);
 
 function aePoint(lat,lon) {
   const distance=(Math.PI/2-lat)/Math.PI;
