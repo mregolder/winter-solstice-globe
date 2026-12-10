@@ -14,7 +14,7 @@ h2{font-size:1.2rem;margin:0 0 8px}label,button,select{font:inherit}select,butto
 .metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.metric{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:.92rem;color:var(--muted)}.metric strong{display:block;font-size:clamp(1rem,2.1vw,1.35rem);font-variant-numeric:tabular-nums;color:var(--text)}
 .timebar{height:13px;border-radius:20px;position:relative;margin:12px 0 4px}.indicator{position:absolute;background:white;width:2px;height:21px;top:-4px;box-shadow:0 0 4px #000;pointer-events:none}.ticks{display:flex;justify-content:space-between;font-size:.83rem;color:var(--muted)}input[type=range]{width:100%;margin:5px 0;accent-color:var(--day)}.row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.small{font-size:.875rem}.reading{font-variant-numeric:tabular-nums;color:var(--text)}details{margin-top:16px}summary{cursor:pointer;font-weight:650}details p:first-of-type{margin-top:12px}details p:last-of-type{margin-bottom:0}a{color:#b4c9ff}code{white-space:normal;color:var(--text)}
 .ray-toggle{display:flex;align-items:center;gap:8px;width:fit-content;margin:6px 0 10px}.ray-toggle input{width:1rem;height:1rem;margin:0;accent-color:var(--day)}.projection-section{margin-top:32px}.projection-section>p{margin-bottom:14px}#ae-map{cursor:default;touch-action:auto}.legend .subsolar::before{width:7px;height:7px;border-radius:50%;margin-bottom:2px}.subsolar{color:var(--day)}
-.observer-settings{margin:0 0 20px}.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}.coordinate{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px}.coordinate input[type=number]{width:8.25rem;background:#1b2b44;border:1px solid #536988;color:var(--text);border-radius:8px;padding:6px 8px;font:inherit}.coordinate-ruler{grid-column:1/-1}.ruler-labels{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}.coordinate-ruler input{background:transparent}.ruler-marks{height:5px;margin:0 7px 3px;background:repeating-linear-gradient(to right,#8499b4 0 1px,transparent 1px var(--spacing));border-right:1px solid #8499b4}.date-control{grid-column:1/-1}.date-ticks{position:relative;height:9px;margin:0 8px}.date-ticks i{position:absolute;height:8px;width:2px;background:var(--day);transform:translateX(-1px)}.season-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}.season-buttons button{font-size:.875rem;line-height:1.3;padding:6px 3px}.season-buttons button[aria-pressed=true]{border-color:var(--day);color:var(--day)}.season-buttons small{display:block;color:var(--muted)}button:disabled{opacity:.55;cursor:default}
+.observer-settings{margin:0 0 20px}.observer-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}.observer-columns>div{min-width:0}.observer-settings .settings-grid{grid-template-columns:1fr}.ecliptic-panel{border-left:1px solid var(--line);padding-left:20px}.ecliptic-panel h3{margin:0;font-size:1rem}#ecliptic{aspect-ratio:1.75;cursor:default;touch-action:auto;background:#0b1120;border-radius:10px}.ecliptic-light{margin:6px 0;font-variant-numeric:tabular-nums}.ecliptic-panel .legend{gap:4px 11px;font-size:.81rem;margin-bottom:0}@media(max-width:780px){.observer-columns{grid-template-columns:1fr}.ecliptic-panel{border-left:0;border-top:1px solid var(--line);padding:14px 0 0}}.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}.coordinate{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px}.coordinate input[type=number]{width:8.25rem;background:#1b2b44;border:1px solid #536988;color:var(--text);border-radius:8px;padding:6px 8px;font:inherit}.coordinate-ruler{grid-column:1/-1}.ruler-labels{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}.coordinate-ruler input{background:transparent}.ruler-marks{height:5px;margin:0 7px 3px;background:repeating-linear-gradient(to right,#8499b4 0 1px,transparent 1px var(--spacing));border-right:1px solid #8499b4}.date-control{grid-column:1/-1}.date-ticks{position:relative;height:9px;margin:0 8px}.date-ticks i{position:absolute;height:8px;width:2px;background:var(--day);transform:translateX(-1px)}.season-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}.season-buttons button{font-size:.875rem;line-height:1.3;padding:6px 3px}.season-buttons button[aria-pressed=true]{border-color:var(--day);color:var(--day)}.season-buttons small{display:block;color:var(--muted)}button:disabled{opacity:.55;cursor:default}
 @media(max-width:540px){.settings-grid{grid-template-columns:1fr}.season-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:780px){main{margin-top:24px}.layout{grid-template-columns:1fr}.controls{padding:15px}.metric strong{font-size:1.2rem}}
 </style>
@@ -27,6 +27,7 @@ h2{font-size:1.2rem;margin:0 0 8px}label,button,select{font:inherit}select,butto
 </header>
 <section id="observer-settings" class="card controls observer-settings" aria-labelledby="observer-heading">
 <h2 id="observer-heading">Observer location and date</h2>
+<div class="observer-columns">
 <div class="settings-grid">
 <div class="coordinate">
 <label for="latitude">Latitude</label>
@@ -52,6 +53,15 @@ h2{font-size:1.2rem;margin:0 0 8px}label,button,select{font:inherit}select,butto
 <div id="date-ticks" class="date-ticks" aria-hidden="true"></div>
 <div class="ruler-labels" aria-hidden="true"><span>Jan 1</span><span>Dec 31</span></div>
 <div id="season-buttons" class="season-buttons"></div>
+</div>
+</div>
+<div class="ecliptic-panel" aria-labelledby="ecliptic-title">
+<h3 id="ecliptic-title">Earth and Sun from the ecliptic plane</h3>
+<p class="small">Edge-on view. Sizes and distance are schematic.</p>
+<canvas id="ecliptic" width="520" height="297" role="img" aria-label="Earth and Sun viewed along the ecliptic plane, with Earth's tilted axis, observer, daylight, and twilight."></canvas>
+<p id="ecliptic-light" class="small reading ecliptic-light"></p>
+<div class="legend"><span class="day">Daylight arc</span><span class="civil">Civil twilight</span><span class="nautical">Nautical twilight</span><span class="astronomical">Astronomical twilight</span><span class="night">Night</span><span class="boundary">Geometric terminator</span></div>
+<p class="small">The dot marks the observer. A hollow dot marks the far side.</p>
 </div>
 </div>
 </section>
@@ -143,7 +153,7 @@ const $ = id => document.getElementById(id);
 const rad = Math.PI / 180;
 let latitude = 37.7809 * rad;
 let longitude = -90.4218 * rad;
-let declination, sun;
+let declination, sun, eclipticUp;
 const year=2026, dayInMs=86400000, yearStart=Date.UTC(year,0,1);
 const seasons=[
   {name:"March equinox",month:2,date:20,declination:0},
@@ -155,14 +165,15 @@ const longDate=new Intl.DateTimeFormat("en-US",{month:"long",day:"numeric",year:
 const shortDate=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
 for(const event of seasons) event.day=(Date.UTC(year,event.month,event.date)-yearStart)/dayInMs;
 
-function declinationOn(day) {
-  const event=seasons.find(entry=>entry.day===day);
-  if(event) return event.declination*rad;
+function solarOrbitOn(day) {
+  const eventIndex=seasons.findIndex(entry=>entry.day===day);
+  if(eventIndex>=0) return {longitude:eventIndex*Math.PI/2,obliquity:23.44*rad,declination:seasons[eventIndex].declination*rad};
   const days=(yearStart+(day+.5)*dayInMs-Date.UTC(2000,0,1,12))/dayInMs;
   const anomaly=(357.529+.98560028*days)*rad;
-  const eclipticLongitude=(280.459+.98564736*days+1.915*Math.sin(anomaly)+.020*Math.sin(2*anomaly))*rad;
+  const longitude=(280.459+.98564736*days+1.915*Math.sin(anomaly)+.020*Math.sin(2*anomaly))*rad;
   const obliquity=(23.439-.00000036*days)*rad;
-  return Math.asin(Math.sin(obliquity)*Math.sin(eclipticLongitude));
+  const declination=Math.asin(Math.sin(obliquity)*Math.sin(longitude));
+  return {longitude,obliquity,declination};
 }
 const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -185,12 +196,10 @@ function modeCutoff(mode) {
   }
 }
 let state, yaw=-77*rad, pitch=22*rad, playing=false, previousFrame, animationFrame;
-let radius, cx, cy, camera, right, up, surfaceView, surfaceSpin;
-const canvas=$("globe"), ctx=canvas.getContext("2d");
+const canvas=$("globe"),eclipticCanvas=$("ecliptic");
 const aeCanvas=$("ae-map"), aeCtx=aeCanvas.getContext("2d");
 const aeTexture=document.createElement("canvas"), aeTextureCtx=aeTexture.getContext("2d");
 let aeView, aeSpin;
-const shading=document.createElement("canvas"), shade=shading.getContext("2d");
 const dayColor="#ffd181", nightColor="#a8b7ff";
 const twilight = [
   {id:"civil", name:"Civil twilight", edgeName:"Civil", cutoff:-6*rad, color:"#ffad98", tint:[188,101,103]},
@@ -299,74 +308,6 @@ function setMode() {
   $("timebar").style.background=$("ae-timebar").style.background="linear-gradient(to right,"+stops.join(",")+")";
   render();
 }
-function projection(p) { return [cx+radius*dot(p,right),cy-radius*dot(p,up),dot(p,camera)]; }
-function curve(at,start,end,count,color,width,side,dash=[]) {
-  ctx.beginPath();
-  let active=false;
-  for(let i=0;i<=count;i++) {
-    const [x,y,z]=projection(at(start+(end-start)*i/count));
-    if(side*z < -1e-8) { active=false; continue; }
-    if(active) ctx.lineTo(x,y); else ctx.moveTo(x,y);
-    active=true;
-  }
-  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);
-}
-function axis(height) {
-  const n=projection([0,0,1.12]),s=projection([0,0,-1.10]);
-  ctx.beginPath();ctx.moveTo(n[0],n[1]);ctx.lineTo(s[0],s[1]);
-  ctx.strokeStyle="#b6cadeaa";ctx.lineWidth=1.2;ctx.stroke();
-  ctx.fillStyle="#e1edff";ctx.font="600 15px system-ui";ctx.textAlign="center";
-  ctx.fillText("N",n[0],Math.max(16,n[1]-7));ctx.fillText("S",s[0],Math.min(height-8,s[1]+18));
-}
-function sunDirection() {
-  const horizontal=dot(sun,right),vertical=-dot(sun,up);
-  const length=Math.hypot(horizontal,vertical);
-  return {x:horizontal/length,y:vertical/length,length,front:dot(sun,camera)>=0};
-}
-
-function canvasEdge(x,y,dx,dy,width,height,margin) {
-  const horizontal=dx>0?(width-x-margin)/dx:dx<0?(margin-x)/dx:Infinity;
-  const vertical=dy>0?(height-y-margin)/dy:dy<0?(margin-y)/dy:Infinity;
-  return Math.min(horizontal,vertical);
-}
-
-function drawSun(width,height,direction) {
-  if(direction.length<.13) return;
-  const {x,y}=direction;
-  const t=Math.min(radius*1.52,canvasEdge(cx,cy,x,y,width,height,18));
-  if(t<radius+12) return;
-  const sx=cx+x*t,sy=cy+y*t;
-  const light=ctx.createRadialGradient(sx,sy,2,sx,sy,23);
-  light.addColorStop(0,"#ffd18188");light.addColorStop(1,"#ffd18100");
-  ctx.fillStyle=light;ctx.beginPath();ctx.arc(sx,sy,23,0,2*Math.PI);ctx.fill();
-  ctx.fillStyle=dayColor;ctx.beginPath();ctx.arc(sx,sy,8,0,2*Math.PI);ctx.fill();
-  ctx.font="600 14px system-ui";ctx.textAlign="center";ctx.fillText("Sun",sx,sy-16);
-}
-
-function drawSunRays(width,height,direction) {
-  const visible=$("show-rays").checked;
-  $("ray-view-note").hidden=!visible || direction.length>=.18;
-  if(!visible || direction.length<.18) return;
-  const {x,y,length,front}=direction;
-  const nx=-y,ny=x;
-  const sunIcon=Math.min(radius*1.52,canvasEdge(cx,cy,x,y,width,height,18));
-  ctx.beginPath();
-  for(const offset of [-.84,-.56,-.28,0,.28,.56,.84]) {
-    const ox=cx+nx*radius*offset,oy=cy+ny*radius*offset;
-    // Stop at the sphere on the near side and at the visible limb on the far side.
-    const tip=radius*Math.sqrt(1-offset*offset)*(front?length:1)+2;
-    let tail=Math.min(radius*1.74,canvasEdge(ox,oy,x,y,width,height,8));
-    if(offset===0 && sunIcon>=radius+12) tail=Math.min(tail,sunIcon-12);
-    if(tail-tip<8) continue;
-    const tx=ox+x*tip,ty=oy+y*tip,head=Math.min(8,(tail-tip)*.55);
-    ctx.moveTo(ox+x*tail,oy+y*tail);ctx.lineTo(tx,ty);
-    ctx.lineTo(tx+x*head+nx*head*.55,ty+y*head+ny*head*.55);
-    ctx.moveTo(tx,ty);ctx.lineTo(tx+x*head-nx*head*.55,ty+y*head-ny*head*.55);
-  }
-  ctx.strokeStyle="#ffe19c";ctx.lineWidth=1.5;ctx.lineJoin="round";ctx.lineCap="round";
-  ctx.stroke();
-  ctx.lineJoin="miter";ctx.lineCap="butt";
-}
 function surfaceColors(solar,z,lat) {
   const lit=solar>=0, light=lit?Math.pow(solar,.65):0;
   const ice=lat< -60*rad;
@@ -385,61 +326,191 @@ function surfaceColors(solar,z,lat) {
   return [water,land];
 }
 
-function prepareSurface(size,key) {
-  shading.width=shading.height=size;
-  const image=shade.createImageData(size,size);
-  const longitudeColumn=new Float32Array(size*size);
-  const latitudeRow=new Uint32Array(size*size);
-  const colorMix=new Uint8Array(size*size*6);
-  const sx=dot(sun,right),sy=dot(sun,up),sz=dot(sun,camera);
-  for(let row=0;row<size;row++) {
-    const y=1-2*(row+.5)/size;
-    for(let col=0;col<size;col++) {
-      const x=2*(col+.5)/size-1, r2=x*x+y*y;
-      if(r2>1) continue;
-      const pixel=row*size+col;
-      const z=Math.sqrt(1-r2), solar=x*sx+y*sy+z*sz;
-      const wx=x*right[0]+y*up[0]+z*camera[0];
-      const wy=x*right[1]+y*up[1]+z*camera[1];
-      const wz=x*right[2]+y*up[2]+z*camera[2];
-      const lat=Math.asin(clamp(wz,-1,1));
-      longitudeColumn[pixel]=(Math.atan2(wy,wx)/(2*Math.PI)+.5)*mapWidth;
-      latitudeRow[pixel]=clamp(Math.floor((.5-lat/Math.PI)*mapHeight),0,mapHeight-1)*mapWidth;
-      const [water,land]=surfaceColors(solar,z,lat);
-      colorMix.set(water,pixel*6);
-      colorMix.set(land,pixel*6+3);
-      image.data[pixel*4+3]=255;
+function globeRenderer(canvas,ecliptic=false) {
+  const ctx=canvas.getContext("2d");
+  const shading=document.createElement("canvas"),shade=shading.getContext("2d");
+  let radius,cx,cy,camera,right,up,surfaceView,surfaceSpin;
+  function projection(p) { return [cx+radius*dot(p,right),cy-radius*dot(p,up),dot(p,camera)]; }
+  function curve(at,start,end,count,color,width,side,dash=[]) {
+    ctx.beginPath();
+    let active=false;
+    for(let i=0;i<=count;i++) {
+      const [x,y,z]=projection(at(start+(end-start)*i/count));
+      if(side*z < -1e-8) { active=false; continue; }
+      if(active) ctx.lineTo(x,y); else ctx.moveTo(x,y);
+      active=true;
     }
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);
   }
-  surfaceView={key,image,longitudeColumn,latitudeRow,colorMix};
-  surfaceSpin=undefined;
-}
+  function axis(height) {
+    const n=projection([0,0,1.12]),s=projection([0,0,-1.10]);
+    ctx.beginPath();ctx.moveTo(n[0],n[1]);ctx.lineTo(s[0],s[1]);
+    ctx.strokeStyle="#b6cadeaa";ctx.lineWidth=1.2;ctx.stroke();
+    ctx.fillStyle="#e1edff";ctx.font="600 15px system-ui";ctx.textAlign="center";
+    ctx.fillText("N",n[0],Math.max(16,n[1]-7));ctx.fillText("S",s[0],Math.min(height-8,s[1]+18));
+  }
+  function sunDirection() {
+    const horizontal=dot(sun,right),vertical=-dot(sun,up);
+    const length=Math.hypot(horizontal,vertical);
+    return {x:horizontal/length,y:vertical/length,length,front:dot(sun,camera)>=0};
+  }
 
-function drawSurface(spin) {
-  const key=yaw+" "+pitch+" "+radius+" "+declination;
-  if(surfaceView?.key!==key) prepareSurface(Math.min(420,Math.ceil(radius*2)),key);
-  if(surfaceSpin!==spin) {
-    const {image,longitudeColumn,latitudeRow,colorMix}=surfaceView;
-    // The Earth-fixed longitude is the inertial longitude minus the globe's rotation.
-    const shift=((spin/(2*Math.PI)*mapWidth)%mapWidth+mapWidth)%mapWidth;
-    for(let pixel=0;pixel<longitudeColumn.length;pixel++) {
-      const offset=pixel*4;
-      if(!image.data[offset+3]) continue;
-      const col=Math.floor(longitudeColumn[pixel]-shift+mapWidth)%mapWidth;
-      const land=landMask[latitudeRow[pixel]+col]/255;
-      const colors=pixel*6;
-      for(let channel=0;channel<3;channel++) {
-        const water=colorMix[colors+channel];
-        image.data[offset+channel]=water+(colorMix[colors+3+channel]-water)*land;
+  function canvasEdge(x,y,dx,dy,width,height,margin) {
+    const horizontal=dx>0?(width-x-margin)/dx:dx<0?(margin-x)/dx:Infinity;
+    const vertical=dy>0?(height-y-margin)/dy:dy<0?(margin-y)/dy:Infinity;
+    return Math.min(horizontal,vertical);
+  }
+
+  function drawSun(width,height,direction,sunDistance) {
+    if(direction.length<.13) return;
+    const {x,y}=direction;
+    const t=Math.min(sunDistance,canvasEdge(cx,cy,x,y,width,height,18));
+    if(t<radius+12) return;
+    const sx=cx+x*t,sy=cy+y*t;
+    const light=ctx.createRadialGradient(sx,sy,2,sx,sy,23);
+    light.addColorStop(0,"#ffd18188");light.addColorStop(1,"#ffd18100");
+    ctx.fillStyle=light;ctx.beginPath();ctx.arc(sx,sy,23,0,2*Math.PI);ctx.fill();
+    ctx.fillStyle=dayColor;ctx.beginPath();ctx.arc(sx,sy,ecliptic?11:8,0,2*Math.PI);ctx.fill();
+    ctx.font="600 14px system-ui";ctx.textAlign="center";ctx.fillText("Sun",sx,sy-16);
+  }
+
+  function drawSunRays(width,height,direction,sunDistance) {
+    const visible=$("show-rays").checked;
+    if(!ecliptic) $("ray-view-note").hidden=!visible || direction.length>=.18;
+    if(!visible || direction.length<.18) return;
+    const {x,y,length,front}=direction;
+    const nx=-y,ny=x;
+    const sunIcon=Math.min(sunDistance,canvasEdge(cx,cy,x,y,width,height,18));
+    ctx.beginPath();
+    for(const offset of [-.84,-.56,-.28,0,.28,.56,.84]) {
+      const ox=cx+nx*radius*offset,oy=cy+ny*radius*offset;
+      // Stop at the sphere on the near side and at the visible limb on the far side.
+      const tip=radius*Math.sqrt(1-offset*offset)*(front?length:1)+2;
+      let tail=Math.min(ecliptic?sunIcon-17:radius*1.74,canvasEdge(ox,oy,x,y,width,height,8));
+      if(offset===0 && sunIcon>=radius+12) tail=Math.min(tail,sunIcon-12);
+      if(tail-tip<8) continue;
+      const tx=ox+x*tip,ty=oy+y*tip,head=Math.min(8,(tail-tip)*.55);
+      ctx.moveTo(ox+x*tail,oy+y*tail);ctx.lineTo(tx,ty);
+      ctx.lineTo(tx+x*head+nx*head*.55,ty+y*head+ny*head*.55);
+      ctx.moveTo(tx,ty);ctx.lineTo(tx+x*head-nx*head*.55,ty+y*head-ny*head*.55);
+    }
+    ctx.strokeStyle="#ffe19c";ctx.lineWidth=1.5;ctx.lineJoin="round";ctx.lineCap="round";
+    ctx.stroke();
+    ctx.lineJoin="miter";ctx.lineCap="butt";
+  }
+  function prepareSurface(size,key) {
+    shading.width=shading.height=size;
+    const image=shade.createImageData(size,size);
+    const longitudeColumn=new Float32Array(size*size);
+    const latitudeRow=new Uint32Array(size*size);
+    const colorMix=new Uint8Array(size*size*6);
+    const sx=dot(sun,right),sy=dot(sun,up),sz=dot(sun,camera);
+    for(let row=0;row<size;row++) {
+      const y=1-2*(row+.5)/size;
+      for(let col=0;col<size;col++) {
+        const x=2*(col+.5)/size-1, r2=x*x+y*y;
+        if(r2>1) continue;
+        const pixel=row*size+col;
+        const z=Math.sqrt(1-r2), solar=x*sx+y*sy+z*sz;
+        const wx=x*right[0]+y*up[0]+z*camera[0];
+        const wy=x*right[1]+y*up[1]+z*camera[1];
+        const wz=x*right[2]+y*up[2]+z*camera[2];
+        const lat=Math.asin(clamp(wz,-1,1));
+        longitudeColumn[pixel]=(Math.atan2(wy,wx)/(2*Math.PI)+.5)*mapWidth;
+        latitudeRow[pixel]=clamp(Math.floor((.5-lat/Math.PI)*mapHeight),0,mapHeight-1)*mapWidth;
+        const [water,land]=surfaceColors(solar,z,lat);
+        colorMix.set(water,pixel*6);
+        colorMix.set(land,pixel*6+3);
+        image.data[pixel*4+3]=255;
       }
     }
-    shade.putImageData(image,0,0);
-    surfaceSpin=spin;
+    surfaceView={key,image,longitudeColumn,latitudeRow,colorMix};
+    surfaceSpin=undefined;
   }
-  ctx.drawImage(shading,cx-radius,cy-radius,radius*2,radius*2);
-  ctx.strokeStyle="#8bb4ce99";ctx.lineWidth=1.1;
-  ctx.beginPath();ctx.arc(cx,cy,radius,0,2*Math.PI);ctx.stroke();
+
+  function drawSurface(spin) {
+    const key=[radius,declination,...camera,...up].join(" ");
+    if(surfaceView?.key!==key) prepareSurface(Math.min(420,Math.ceil(radius*2)),key);
+    if(surfaceSpin!==spin) {
+      const {image,longitudeColumn,latitudeRow,colorMix}=surfaceView;
+      // The Earth-fixed longitude is the inertial longitude minus the globe's rotation.
+      const shift=((spin/(2*Math.PI)*mapWidth)%mapWidth+mapWidth)%mapWidth;
+      for(let pixel=0;pixel<longitudeColumn.length;pixel++) {
+        const offset=pixel*4;
+        if(!image.data[offset+3]) continue;
+        const col=Math.floor(longitudeColumn[pixel]-shift+mapWidth)%mapWidth;
+        const land=landMask[latitudeRow[pixel]+col]/255;
+        const colors=pixel*6;
+        for(let channel=0;channel<3;channel++) {
+          const water=colorMix[colors+channel];
+          image.data[offset+channel]=water+(colorMix[colors+3+channel]-water)*land;
+        }
+      }
+      shade.putImageData(image,0,0);
+      surfaceSpin=spin;
+    }
+    ctx.drawImage(shading,cx-radius,cy-radius,radius*2,radius*2);
+    ctx.strokeStyle="#8bb4ce99";ctx.lineWidth=1.1;
+    ctx.beginPath();ctx.arc(cx,cy,radius,0,2*Math.PI);ctx.stroke();
+  }
+  return function draw(angle) {
+    const box=canvas.getBoundingClientRect();
+    if(!box.width || !box.height) return;
+    const scale=Math.min(window.devicePixelRatio || 1,2);
+    const width=Math.round(box.width*scale),height=Math.round(box.height*scale);
+    if(canvas.width!==width || canvas.height!==height) {canvas.width=width;canvas.height=height;}
+    ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,box.width,box.height);
+    if(ecliptic) {
+      radius=Math.min(box.width*.265,box.height*.35);
+      cx=box.width*.365;cy=box.height*.5;
+      right=sun;up=eclipticUp;camera=cross(right,up);
+      ctx.strokeStyle="#8ac4d3bb";ctx.lineWidth=1.2;ctx.setLineDash([6,4]);
+      ctx.beginPath();ctx.moveTo(10,cy);ctx.lineTo(box.width-10,cy);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle="#a6cdd9";ctx.font="12px system-ui";ctx.textAlign="center";
+      ctx.fillText("Ecliptic plane",box.width*.80,cy+18);
+    } else {
+      radius=Math.min(box.width*.392,box.height*.448);
+      cx=box.width*.49;cy=box.height*.49;
+      camera=point(pitch,yaw);right=[-Math.sin(yaw),Math.cos(yaw),0];up=cross(camera,right);
+    }
+    const sunDistance=ecliptic?box.width*.51:radius*1.52;
+    const direction=sunDirection();
+    axis(box.height);
+    drawSurface(angle-longitude);
+    drawSun(box.width,box.height,direction,sunDistance);
+    for(let lat=-60;lat<=60;lat+=15) {
+      curve(a=>point(lat*rad,a),0,2*Math.PI,220,lat===0?"#d0e4ff6f":"#ccddff33",1,1);
+    }
+    for(let lon=-180;lon<180;lon+=15) {
+      const meridian=lon*rad+angle-longitude;
+      curve(lat=>point(lat,meridian),-Math.PI/2,Math.PI/2,120,lon===0?"#d0e4ff6f":"#ccddff33",1,1);
+    }
+    curve(terminator,0,2*Math.PI,360,"#e3efffc4",1.3,1,[4,4]);
+    drawSunRays(box.width,box.height,direction,sunDistance);
+    const parallel=a=>point(latitude,a), edge=state.halfArc;
+    for(const side of [-1,1]) {
+      const front=side===1;
+      const width=front?3.5:2, dash=front?[]:[4,5];
+      const stroke=color=>front?color:color+"88";
+      observerArcs((from,to,color)=>curve(parallel,from,to,240,stroke(color),width,side,dash));
+    }
+    for(const crossing of hasCrossing(edge)?[-edge,edge]:[]) {
+      const [ex,ey,depth]=projection(parallel(crossing));
+      ctx.beginPath();ctx.arc(ex,ey,3.8,0,2*Math.PI);
+      ctx.fillStyle="#141e32";ctx.fill();
+      ctx.strokeStyle=depth>=0?"#ffd181":"#ffd18180";ctx.lineWidth=1.6;ctx.stroke();
+    }
+    const [x,y,z]=projection(parallel(angle));
+    ctx.beginPath();ctx.arc(x,y,ecliptic?5:6,0,2*Math.PI);
+    ctx.fillStyle=z>=0?"#fff":"#18243c";ctx.fill();
+    ctx.strokeStyle=z>=0?"#112033":"#e6edff";
+    ctx.lineWidth=2;ctx.stroke();
+  };
 }
+
+const drawGlobe=globeRenderer(canvas);
+const drawEcliptic=globeRenderer(eclipticCanvas);
+
 function aePoint(lat,lon) {
   const distance=(Math.PI/2-lat)/Math.PI;
   return [distance*Math.sin(lon),distance*Math.cos(lon)];
@@ -609,47 +680,10 @@ function render() {
   $("indicator").style.left=$("ae-indicator").style.left=(hour/24*100)+"%";
   $("altitude").textContent=$("ae-altitude").textContent=status+" · Sun center "+signed(solarAltitude/rad,2);
   drawMap(angle-longitude);
-  const box=canvas.getBoundingClientRect();
-  if(!box.width || !box.height) return;
-  const scale=Math.min(window.devicePixelRatio || 1,2);
-  const width=Math.round(box.width*scale),height=Math.round(box.height*scale);
-  if(canvas.width!==width || canvas.height!==height) {canvas.width=width;canvas.height=height;}
-  ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,box.width,box.height);
-  radius=Math.min(box.width*.392,box.height*.448);
-  cx=box.width*.49;cy=box.height*.49;
-  camera=point(pitch,yaw);right=[-Math.sin(yaw),Math.cos(yaw),0];up=cross(camera,right);
-  const direction=sunDirection();
-  axis(box.height);
-  drawSurface(angle-longitude);
-  drawSun(box.width,box.height,direction);
-  for(let lat=-60;lat<=60;lat+=15) {
-    curve(a=>point(lat*rad,a),0,2*Math.PI,220,lat===0?"#d0e4ff6f":"#ccddff33",1,1);
-  }
-  for(let lon=-180;lon<180;lon+=15) {
-    const meridian=lon*rad+angle-longitude;
-    curve(lat=>point(lat,meridian),-Math.PI/2,Math.PI/2,120,lon===0?"#d0e4ff6f":"#ccddff33",1,1);
-  }
-  curve(terminator,0,2*Math.PI,360,"#e3efffc4",1.3,1,[4,4]);
-  drawSunRays(box.width,box.height,direction);
-  const parallel=a=>point(latitude,a), edge=state.halfArc;
-  for(const side of [-1,1]) {
-    const front=side===1;
-    const width=front?3.5:2, dash=front?[]:[4,5];
-    const stroke=color=>front?color:color+"88";
-    observerArcs((from,to,color)=>curve(parallel,from,to,240,stroke(color),width,side,dash));
-  }
-  for(const crossing of hasCrossing(edge)?[-edge,edge]:[]) {
-    const [ex,ey,depth]=projection(parallel(crossing));
-    ctx.beginPath();ctx.arc(ex,ey,3.8,0,2*Math.PI);
-    ctx.fillStyle="#141e32";ctx.fill();
-    ctx.strokeStyle=depth>=0?"#ffd181":"#ffd18180";ctx.lineWidth=1.6;ctx.stroke();
-  }
-  const [x,y,z]=projection(parallel(angle));
-  ctx.beginPath();ctx.arc(x,y,6,0,2*Math.PI);
-  ctx.fillStyle=z>=0?"#fff":"#18243c";ctx.fill();
-  ctx.strokeStyle=z>=0?"#112033":"#e6edff";
-  ctx.lineWidth=2;ctx.stroke();
+  drawGlobe(angle);
+  drawEcliptic(angle);
 }
+
 function setPlayLabel() {
   for(const id of ["play","ae-play"]) {
     $(id).textContent=playing?"Pause rotation":"Play rotation";
@@ -717,8 +751,15 @@ function setObserver() {
   latitude=lat*rad;
   longitude=lon*rad;
   const day=Number($("year-day").value);
-  declination=declinationOn(day);
+  const orbit=solarOrbitOn(day);
+  declination=orbit.declination;
   sun=point(declination,0);
+  // Express the orbital north pole in the equatorial frame whose x-z plane contains the Sun.
+  const cosObliquity=Math.cos(orbit.obliquity),cosDeclination=Math.cos(declination);
+  eclipticUp=[-cosObliquity*Math.tan(declination),
+    -Math.sin(orbit.obliquity)*Math.cos(orbit.longitude)/cosDeclination,cosObliquity];
+  const northLit=50+declination/Math.PI*100;
+  $("ecliptic-light").textContent="Directly sunlit area · North "+northLit.toFixed(1)+"% · South "+(100-northLit).toFixed(1)+"%";
   aeSpin=undefined;
   const date=longDate.format(yearStart+day*dayInMs);
   const event=seasons.find(item=>item.day===day);
@@ -770,6 +811,7 @@ for(const event of seasons) {
 const resize=new ResizeObserver(render);
 resize.observe(canvas);
 resize.observe(aeCanvas);
+resize.observe(eclipticCanvas);
 setObserver();
 </script>
 </body>
